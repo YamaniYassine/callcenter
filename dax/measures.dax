@@ -1,0 +1,47 @@
+//  Call Center Analysis 2018–2021 · DAX
+//  Toutes les mesures sont rangées dans la table "Mesures".
+
+// ---------- Tables calculées ----------
+
+Calendar =
+ADDCOLUMNS(
+    CALENDAR(DATE(2018,1,1), DATE(2021,12,31)),
+    "Year", YEAR([Date]),
+    "Quarter", "Q" & QUARTER([Date]),
+    "Month number", MONTH([Date]),
+    "Month", FORMAT([Date], "MMMM"),
+    "Week", WEEKNUM([Date], 2),
+    "Weekday", WEEKDAY([Date], 2),
+    "Day of the week", FORMAT([Date], "dddd"),
+    "Days", DAY([Date])
+)
+
+// ---------- Volume ----------
+
+Total Calls = COUNTROWS(Calls)
+
+Employés = DISTINCTCOUNT(Employee[Employee Name])
+
+// ---------- Revenus ----------
+
+Total Revenue = SUMX(Calls, Calls[CallDuration] / 60 * Calls[Charges per minutes (in $)])
+
+Avg Revenue per Call = DIVIDE([Total Revenue], [Total Calls])
+
+Revenue LY = CALCULATE([Total Revenue], SAMEPERIODLASTYEAR('Calendar'[Date]))
+
+Revenue YoY % = DIVIDE([Total Revenue] - [Revenue LY], [Revenue LY])
+
+YoY Label = FORMAT([Revenue YoY %], "+0.0%;-0.0%")
+
+// ---------- Qualité de service ----------
+
+Avg Call Duration (sec) = AVERAGE(Calls[CallDuration])
+
+Avg Wait Time (sec) = AVERAGE(Calls[WaitTime])
+
+Calls Outside SLA = CALCULATE([Total Calls], Calls[SLA Compliance] = "Outside SLA")
+
+Outside SLA % = DIVIDE([Calls Outside SLA], [Total Calls])
+
+Within SLA % = 1 - [Outside SLA %]
